@@ -130,13 +130,18 @@ function normalizeProduct(row, urlMap) {
   };
 }
 
-async function requireAdmin(req) {
+async function requireUser(req) {
   const sb = supabaseForRequest(req);
-  const { data: userData } = await sb.auth.getUser();
-  if (!userData?.user) throw new Error("Unauthorized");
-  const { data, error } = await sb.rpc("has_role", { _user_id: userData.user.id, _role: "admin" });
+  const { data: userData, error } = await sb.auth.getUser();
+  if (error || !userData?.user) throw new Error("Unauthorized");
+  return { sb, user: userData.user, userId: userData.user.id };
+}
+
+async function requireAdmin(req) {
+  const { sb, user, userId } = await requireUser(req);
+  const { data, error } = await sb.rpc("has_role", { _user_id: userId, _role: "admin" });
   if (error || !data) throw new Error("Forbidden");
-  return { sb, userId: userData.user.id };
+  return { sb, user, userId };
 }
 
 async function handlePublicProducts(req, res) {
@@ -234,7 +239,7 @@ async function handleRfqSubmit(req, res, body) {
 
 async function handleCheckAdmin(req, res) {
   try {
-    const { sb, userId } = await requireAdmin(req);
+    const { sb, userId } = await requireUser(req);
     const { data } = await sb.rpc("has_role", { _user_id: userId, _role: "admin" });
     json(res, 200, { isAdmin: !!data });
   } catch (e) {
@@ -243,7 +248,7 @@ async function handleCheckAdmin(req, res) {
 }
 
 async function handleClaimFirstAdmin(req, res) {
-  const { sb } = await requireAdmin(req);
+  const { sb } = await requireUser(req);
   const { data, error } = await sb.rpc("claim_first_admin");
   if (error) throw error;
   json(res, 200, { claimed: !!data });
