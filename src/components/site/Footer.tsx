@@ -44,6 +44,7 @@ export function Footer() {
             <ul className="space-y-3 text-sm text-muted-foreground">
               <li><Link to="/quote" className="hover:text-primary">Request a Quote</Link></li>
               <li><Link to="/contact" className="hover:text-primary">Contact</Link></li>
+              <li><Link to="/privacy" className="hover:text-primary">Privacy &amp; Data Protection</Link></li>
               <li>
                 <a href={wa} target="_blank" rel="noopener noreferrer" className="hover:text-primary">
                   WhatsApp

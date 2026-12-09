@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -47,7 +48,8 @@ const stepSchemas = [
   z.object({
     specifications: z.string().trim().max(4000, "Max 4000 characters").optional(),
     additional_notes: z.string().trim().max(2000, "Max 2000 characters").optional(),
-    agree: z.literal(true, { errorMap: () => ({ message: "Please agree to be contacted" }) }),
+    agree: z.literal(true, { errorMap: () => ({ message: "Please consent to data processing under our Privacy Policy" }) }),
+    ip_rights: z.literal(true, { errorMap: () => ({ message: "Please confirm authorization to share drawings/specifications" }) }),
   }),
 ];
 
@@ -146,6 +148,7 @@ export function RfqForm() {
   const [data, setData] = useState<Record<string, string>>({});
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [agree, setAgree] = useState(false);
+  const [ipRights, setIpRights] = useState(false);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -171,7 +174,7 @@ export function RfqForm() {
 
   async function next() {
     const schema = stepSchemas[step];
-    const payload = step === 3 ? { ...data, agree } : data;
+    const payload = step === 3 ? { ...data, agree, ip_rights: ipRights } : data;
     const parsed = schema.safeParse(payload);
     if (!parsed.success) {
       const fieldErrors: Record<string, string> = {};
@@ -522,7 +525,8 @@ export function RfqForm() {
                 )}
               </div>
               <p className="text-xs text-muted-foreground">
-                Your technical files will be used only to review your manufacturing requirement.
+                Your technical files are stored privately, used solely to review your manufacturing requirement, and never shared publicly. See our{" "}
+                <Link to="/privacy" className="text-primary hover:underline">Privacy Policy</Link>.
               </p>
               {uploading && (
                 <p role="status" className="text-xs text-muted-foreground">
@@ -604,14 +608,28 @@ export function RfqForm() {
               <F label="Additional Notes" name="additional_notes" error={errors.additional_notes}>
                 <Textarea data-field="additional_notes" rows={3} value={data.additional_notes ?? ""} onChange={(e) => set("additional_notes", e.target.value)} maxLength={2000} />
               </F>
-              <div>
-                <label className="flex items-start gap-3 text-sm text-muted-foreground">
-                  <Checkbox checked={agree} onCheckedChange={(v) => { setAgree(Boolean(v)); if (errors.agree) setErrors((e) => ({ ...e, agree: "" })); }} className="mt-0.5" data-field="agree" />
-                  <span>I agree to be contacted regarding this inquiry.</span>
-                </label>
-                {errors.agree && (
-                  <p role="alert" className="mt-2 text-xs text-destructive">{errors.agree}</p>
-                )}
+              <div className="grid gap-3">
+                <div>
+                  <label className="flex items-start gap-3 text-sm text-muted-foreground">
+                    <Checkbox checked={agree} onCheckedChange={(v) => { setAgree(Boolean(v)); if (errors.agree) setErrors((e) => ({ ...e, agree: "" })); }} className="mt-0.5" data-field="agree" />
+                    <span>
+                      I consent to Kotadiya Industries processing my contact details, specifications, and uploaded technical files solely to review feasibility and prepare a quotation, in accordance with the{" "}
+                      <Link to="/privacy" className="text-primary hover:underline">Privacy Policy</Link> (DPDP Act / GDPR).
+                    </span>
+                  </label>
+                  {errors.agree && (
+                    <p role="alert" className="mt-2 text-xs text-destructive">{errors.agree}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="flex items-start gap-3 text-sm text-muted-foreground">
+                    <Checkbox checked={ipRights} onCheckedChange={(v) => { setIpRights(Boolean(v)); if (errors.ip_rights) setErrors((e) => ({ ...e, ip_rights: "" })); }} className="mt-0.5" data-field="ip_rights" />
+                    <span>I confirm that I own or am authorized to share any drawings, specifications, or files provided for quotation purposes.</span>
+                  </label>
+                  {errors.ip_rights && (
+                    <p role="alert" className="mt-2 text-xs text-destructive">{errors.ip_rights}</p>
+                  )}
+                </div>
               </div>
             </div>
           )}
